@@ -6,7 +6,6 @@ import {
   HUB_SPOTS,
   formatDistance,
   locate,
-  mapUrl,
   metersTo,
   useHere,
   walkMinutes,
@@ -37,11 +36,11 @@ export function NearbyHubs({ limit = 3 }: { limit?: number }) {
       <div className="nearby-head">
         <div>
           <h2 id="nearby-hubs-title">가까운 캠퍼스 대여소</h2>
-          <p className="field-hint">
-            {here.status === 'ready'
-              ? `가장 가까운 곳은 ${nearest.place.label}, ${formatDistance(nearest.meters!)}예요.`
-              : '이웃 물건은 캠퍼스 거점에서 학생 관리자에게 받고 돌려줘요.'}
-          </p>
+          {here.status === 'ready' && (
+            <p className="field-hint">
+              가장 가까운 곳은 {nearest.place.label}, {formatDistance(nearest.meters!)}예요.
+            </p>
+          )}
         </div>
         {here.status !== 'ready' && (
           <ActionButton secondary isDisabled={here.status === 'locating'} onPress={locate}>
@@ -55,7 +54,7 @@ export function NearbyHubs({ limit = 3 }: { limit?: number }) {
         </p>
       )}
       <ul className="nearby-list">
-        {shown.map(({ place, spot, meters }, i) => (
+        {shown.map(({ place, meters }, i) => (
           <li key={place.id} className={meters !== null && i === 0 ? 'nearest' : undefined}>
             <div>
               <Link to={`/hubs/${place.id}`} className="nearby-link">
@@ -75,9 +74,9 @@ export function NearbyHubs({ limit = 3 }: { limit?: number }) {
                   <span>걸어서 약 {walkMinutes(meters)}분</span>
                 </>
               )}
-              <a href={mapUrl(spot)} target="_blank" rel="noreferrer">
+              <Link to={`/hubs/${place.id}`} aria-label={`${place.label} 지도`}>
                 지도
-              </a>
+              </Link>
             </div>
           </li>
         ))}
@@ -85,9 +84,7 @@ export function NearbyHubs({ limit = 3 }: { limit?: number }) {
       <Link className="button secondary nearby-all" to="/hubs">
         캠퍼스 대여소 {hubs.length}곳 위치·물품 보기 →
       </Link>
-      {here.status === 'ready' && (
-        <p className="field-hint nearby-note">직선거리 기준이라 실제 걷는 거리와 조금 달라요.</p>
-      )}
+      {here.status === 'ready' && <p className="field-hint nearby-note">직선거리 기준</p>}
     </section>
   );
 }
@@ -133,22 +130,29 @@ export function ItemPlacesLine({ placeIds }: { placeIds: readonly string[] }) {
   );
 }
 
-/** 물품 상세: 이 물품을 빌릴 수 있는 대여소 목록. 누르면 그곳에서 받도록 고른다. */
+/**
+ * 물품 상세: 이 물품을 빌릴 수 있는 대여소 목록. 누르면 그곳에서 받도록 고른다.
+ * 대여소에서 들어온 경우(fixed)에는 그 대여소 하나만 받아 받을 곳으로 보여 준다(명세 0010).
+ */
 export function ItemPlacesList({
   placeIds,
   selected,
   onSelect,
+  fixed = false,
 }: {
   placeIds: readonly string[];
   selected?: string;
   onSelect?: (placeId: string) => void;
+  fixed?: boolean;
 }) {
   const here = useHere();
   const sorted = useSortedPlaces(placeIds);
   return (
     <section className="item-places-list" aria-labelledby="item-places-title">
       <div className="nearby-head">
-        <h2 id="item-places-title">빌릴 수 있는 대여소 {sorted.length}곳</h2>
+        <h2 id="item-places-title">
+          {fixed ? '받을 곳' : `빌릴 수 있는 대여소 ${sorted.length}곳`}
+        </h2>
         {here.status !== 'ready' && (
           <ActionButton secondary isDisabled={here.status === 'locating'} onPress={locate}>
             {here.status === 'locating' ? '찾는 중…' : '📍 거리 보기'}
@@ -157,13 +161,12 @@ export function ItemPlacesList({
       </div>
       <ul className="nearby-list">
         {sorted.map((p, i) => {
-          const spot = HUB_SPOTS[p.id];
           return (
             <li key={p.id} className={selected === p.id ? 'nearest' : undefined}>
               <div>
                 <strong>
                   {p.label}
-                  {p.meters !== null && i === 0 && (
+                  {!fixed && p.meters !== null && i === 0 && (
                     <span className="nearby-badge">가장 가까워요</span>
                   )}
                 </strong>
@@ -184,10 +187,10 @@ export function ItemPlacesList({
                     {selected === p.id ? '여기서 받기 ✓' : '여기서 받기'}
                   </button>
                 )}
-                {spot && (
-                  <a href={mapUrl(spot)} target="_blank" rel="noreferrer">
+                {HUB_SPOTS[p.id] && (
+                  <Link to={`/hubs/${p.id}`} aria-label={`${p.label} 지도`}>
                     지도
-                  </a>
+                  </Link>
                 )}
               </div>
             </li>

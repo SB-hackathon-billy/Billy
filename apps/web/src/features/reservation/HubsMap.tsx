@@ -75,8 +75,14 @@ export default function HubsMap({
       </g>
       {hubs.map((h) => {
         const { x, y } = project(h.spot);
-        const state =
-          selected === h.id ? 'selected' : !selected && nearest === h.id ? 'nearest' : '';
+        // 거점을 고르면 그 거점만 색을 남기고 나머지는 회색으로 낮춘다(명세 0010).
+        const state = selected
+          ? selected === h.id
+            ? 'selected'
+            : 'dimmed'
+          : nearest === h.id
+            ? 'nearest'
+            : '';
         const l = labelAt(SIDE[h.id] ?? 'up', x, y);
         return (
           <Link

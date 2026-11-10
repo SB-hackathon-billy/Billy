@@ -349,7 +349,7 @@ export const API_OPERATIONS: readonly Operation[] = [
     status: 200,
     response: 'AgentTaskDetail',
   },
-  // 2번 AI 물품 등록. 명세: docs/specs/0002-item-registration.md
+  // 물품 등록. 명세: docs/specs/0002-item-registration.md
   {
     method: 'post',
     path: '/images',

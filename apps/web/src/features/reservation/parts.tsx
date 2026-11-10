@@ -1,4 +1,4 @@
-// 3번 예약·대기 카드와 명령 버튼. 명세: docs/specs/0004-reservations-waitlist-notifications.md
+// 예약·대기 카드와 명령 버튼. 명세: docs/specs/0004-reservations-waitlist-notifications.md
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,11 +11,12 @@ import {
   type ReservationView,
   type WaitlistEntry,
 } from '@sb/contracts';
-import { api, formatKrw, formatSeoulDateTime, idPath } from '../../lib/api.js';
+import { api, formatKrw, formatSeoulDateTime, idPath, serverClock } from '../../lib/api.js';
 import { useAction, useOnline, usePlaces } from '../../lib/hooks.js';
 import { reasonLabels } from '../../lib/presentation.js';
 import { ActionButton, Check, ErrorNotice } from '../../components/ui.js';
 import { closedReasonLabel, reservationStatusLabels, waitlistStatusLabels } from './data.js';
+import { ddayLabel } from './dday.js';
 import { ticketKind } from './handover.js';
 import './reservation.css';
 
@@ -48,11 +49,15 @@ export function ReservationCard({ view }: { view: ReservationView }) {
   const r = view.reservation;
   const places = usePlaces();
   const place = places.data?.items.find((p) => p.id === r.placeId)?.label;
+  const dday = ddayLabel(r, serverClock.now());
   return (
     <Link className="reservation-link" to={`/reservations/${r.id}`}>
       <img src={r.item.image.url} alt="" width="56" height="56" />
       <div>
-        <strong>{r.item.title}</strong>
+        <strong>
+          {r.item.title}
+          {dday && <span className="dday-badge">{dday}</span>}
+        </strong>
         <PeriodLine startAt={r.startAt} endAt={r.endAt} />
         <span>
           {view.role === 'OWNER' ? `${view.requesterDisplayName}님 · ` : ''}

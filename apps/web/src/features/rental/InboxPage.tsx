@@ -140,14 +140,14 @@ export function InboxPage() {
   const cards = [...(sync.data?.ownerCards ?? [])].sort((a, b) =>
     b.negotiation.updatedAt.localeCompare(a.negotiation.updatedAt),
   );
-  // 명세 0004: 3번 예약·대기를 같은 요청함에 모은다.
+  // 명세 0004: 예약·대기를 같은 요청함에 모은다.
   const reservations = useReservations(owner ? 'OWNER' : 'REQUESTER');
   const waitlist = useWaitlist(!owner);
   const bookings = reservations.data?.items ?? [];
   const waiting = (waitlist.data?.items ?? []).filter((entry) =>
     ['WAITING', 'NOTIFIED', 'APPLIED'].includes(entry.status),
   );
-  const hasThreeContent = bookings.length > 0 || (!owner && waiting.length > 0);
+  const hasReservationContent = bookings.length > 0 || (!owner && waiting.length > 0);
   return (
     <section>
       <h1>요청함</h1>
@@ -185,7 +185,7 @@ export function InboxPage() {
           ))}
         </>
       )}
-      {hasThreeContent && (owner ? cards.length : requests.length) > 0 && (
+      {hasReservationContent && (owner ? cards.length : requests.length) > 0 && (
         <h2 className="inbox-section-title">{owner ? '조건 협상 요청' : '상담·조건 요청'}</h2>
       )}
       {owner
@@ -227,7 +227,7 @@ export function InboxPage() {
               <Status value={request.status} />
             </Link>
           ))}
-      {!sync.isPending && !hasThreeContent && !(owner ? cards.length : requests.length) && (
+      {!sync.isPending && !hasReservationContent && !(owner ? cards.length : requests.length) && (
         <div className="empty-card">
           <h2>{owner ? '아직 도착한 요청이 없어요' : '아직 요청이 없어요'}</h2>
           <p>

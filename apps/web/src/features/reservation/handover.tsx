@@ -1,4 +1,4 @@
-// 3번 거점 인계·반납 화면. 명세: docs/specs/0007-hub-handover-return.md
+// 거점 인계·반납 화면. 명세: docs/specs/0007-hub-handover-return.md
 // 예약 화면의 인계 카드(QR·진행)와 거점 관리자 화면(/hub). QR은 OS 카메라가 /hub?code=… 를 연다.
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';

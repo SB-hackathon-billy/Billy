@@ -188,19 +188,13 @@ h2 {
   font-size: 1.0625rem;
 }
 .muted,
-.field-hint,
-.demo-footnote {
+.field-hint {
   color: var(--color-text-secondary);
 }
 .field-hint {
   margin: 0.5rem 0 1rem;
   font-size: 0.875rem;
   line-height: 1.6;
-}
-.demo-footnote {
-  font-size: 0.8125rem;
-  line-height: 1.7;
-  margin: 2.5rem 0 1rem;
 }
 .visually-hidden {
   position: absolute;
@@ -304,15 +298,25 @@ h2 {
   margin: 0 auto;
 }
 
-/* ---------- Entry (디자이너 01 진입) ---------- */
+/* ---------- Entry (디자이너 01 진입 + 명세 0010 스크롤 소개) ---------- */
 .entry-page {
   display: flex;
   flex-direction: column;
   align-items: center;
   max-width: 22rem;
   margin: 0 auto;
-  padding-top: 3.5rem;
+  /* 아래에 떠 있는 시작 버튼 자리. */
+  padding-bottom: 5.5rem;
   text-align: center;
+}
+.entry-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* 첫 화면은 로고와 한 줄 소개만 보인다. */
+  min-height: calc(100svh - 13rem);
+  animation: entry-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .entry-logo {
   width: 214px;
@@ -322,13 +326,47 @@ h2 {
   margin: 1.1rem 0 0;
   font-size: 0.9375rem;
   font-weight: 500;
+  letter-spacing: 0;
   line-height: 1.55;
+}
+.entry-sub {
+  margin: 0.6rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-primary-text);
+}
+.entry-scroll {
+  display: grid;
+  gap: 0.2rem;
+  margin: 3rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+.entry-scroll span {
+  font-size: 1.1rem;
+  animation: entry-bob 1.6s ease-in-out infinite;
+}
+@keyframes entry-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes entry-bob {
+  50% {
+    transform: translateY(6px);
+  }
+}
+.entry-start {
+  width: 100%;
+  padding-top: 1rem;
+  scroll-margin-top: 1rem;
 }
 .entry-page form {
   display: grid;
   gap: 0.75rem;
   width: 100%;
-  margin: 3rem 0 0;
+  margin: 0;
 }
 .entry-page input {
   width: 100%;
@@ -345,15 +383,16 @@ h2 {
 }
 .entry-pick {
   margin: 3.5rem 0 1rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font-size: 1.2rem;
+  font-weight: 800;
+  outline: none;
 }
 .handle-options {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
   width: 100%;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.25rem;
 }
 .handle-chip {
   min-height: 43px;
@@ -378,6 +417,20 @@ h2 {
 .entry-page .demo-notice {
   margin: 1.5rem 0 0.5rem;
   font-size: 0.8125rem;
+}
+.entry-cta {
+  position: fixed;
+  left: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  width: min(calc(100% - 2.5rem), 22rem);
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry-hero,
+  .entry-scroll span {
+    animation: none;
+  }
 }
 
 /* ---------- Home (디자이너 02 홈) ---------- */
@@ -429,6 +482,91 @@ h2 {
 }
 .home-ask {
   background: var(--color-primary);
+}
+.home-mascot {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 0.35rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+}
+.home-card .home-ask-who {
+  max-width: 17rem;
+  word-break: keep-all;
+  margin-top: 0.35rem;
+  line-height: 1.5;
+}
+/* 빌릴 수 있는 물품 미리보기: 한 줄 좌우 넘기기(명세 0010). */
+.home-preview {
+  display: flex;
+  gap: 0.7rem;
+  margin: -0.35rem -1.25rem 1.1rem;
+  padding: 0.25rem 1.25rem 0.75rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.25rem;
+  scrollbar-width: none;
+}
+.home-preview::-webkit-scrollbar {
+  display: none;
+}
+.home-preview li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.home-preview a {
+  display: grid;
+  gap: 0.4rem;
+  width: 112px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.home-preview img {
+  width: 112px;
+  height: 112px;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  object-fit: contain;
+}
+.home-preview span {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-preview a.home-preview-all {
+  place-items: center;
+  height: 112px;
+  border-radius: 20px;
+  background: var(--blue-100);
+  color: var(--blue-600);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+.home-about {
+  margin-top: 2.25rem;
+  padding: 1.25rem 1.25rem 0.75rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+.home-about h2 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.home-about p {
+  margin: 0;
+  word-break: keep-all;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
 }
 .home-browse {
   background: var(--color-surface);
@@ -561,7 +699,7 @@ h2 {
   color: var(--color-text-secondary);
   margin: 0.75rem 0;
 }
-/* ---------- 1번 접수 화면(/rental/classic) — 기존 규칙 유지 ---------- */
+/* ---------- 접수 화면(/rental/classic) — 기존 규칙 유지 ---------- */
 .voice-page > p:first-of-type,
 .voice-page h1,
 .voice-page > p:nth-of-type(2) {
@@ -1207,7 +1345,7 @@ summary {
   margin-bottom: 1rem;
 }
 
-/* ---------- 2번 AI 물품 등록 ---------- */
+/* ---------- 물품 등록 ---------- */
 .listing-photos {
   display: flex;
   gap: 0.5rem;

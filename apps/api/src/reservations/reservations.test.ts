@@ -1,4 +1,4 @@
-// 3번 탐색·예약·대기·알림 HTTP 테스트. 명세: docs/specs/0004-reservations-waitlist-notifications.md
+// 탐색·예약·대기·알림 HTTP 테스트. 명세: docs/specs/0004-reservations-waitlist-notifications.md
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -114,7 +114,7 @@ afterAll(async () => {
   await cleanup();
 });
 
-describe('3번 catalog', () => {
+describe('catalog', () => {
   it('lists enabled items with filters and period availability; hides disabled items', async () => {
     const all = await api('hana', 'GET', '/catalog?limit=50');
     expect(all.statusCode, all.body).toBe(200);
@@ -167,7 +167,7 @@ describe('3번 catalog', () => {
   });
 });
 
-describe('3번 reservations and waitlist', () => {
+describe('reservations and waitlist', () => {
   it('requests, approves, blocks overlap, waits in order with first-in-line priority', async () => {
     const p = period(30, 6);
     const hana = await reserved('hana', 'res-projector-duri', p, 'place-library');
@@ -212,7 +212,7 @@ describe('3번 reservations and waitlist', () => {
     // 늦은 화면의 재응답은 버전 충돌
     expect((await respond('duri', hana, 'DECLINE')).statusCode).toBe(409);
 
-    // 점유된 기간: 신청 409 RESERVED, 가용성 조회, 1번 검색 후보도 UNAVAILABLE
+    // 점유된 기간: 신청 409 RESERVED, 가용성 조회, 접수 검색 후보도 UNAVAILABLE
     const blocked = await reserve('seul', 'res-projector-duri', p, 'place-library');
     expect(blocked.statusCode).toBe(409);
     expect(blocked.json().error).toMatchObject({
@@ -386,7 +386,7 @@ describe('3번 reservations and waitlist', () => {
   });
 
   it('closes an approval that can no longer succeed and isolates a broken record in the sweep', async () => {
-    // 2번에서 물품을 비활성화한 뒤의 승인: 신청을 닫고 신청자에게 알린다(리뷰 지적 반영).
+    // 물품 등록에서 물품을 비활성화한 뒤의 승인: 신청을 닫고 신청자에게 알린다(리뷰 지적 반영).
     const p = period(90, 3);
     const pending = await reserved('seul', 'res-tool-hana', p, 'place-center');
     await db.pool.query(
@@ -466,7 +466,7 @@ describe('3번 reservations and waitlist', () => {
   });
 });
 
-describe('3번 confirm from the payment preview', () => {
+describe('confirm from the payment preview', () => {
   it('turns the selected offer and its demo hold into one confirmed reservation', async () => {
     for (const who of ['hana', 'duri', 'seul', 'jun']) actors[who] = await enter(`demo-${who}`);
     const p = period(100, 5);

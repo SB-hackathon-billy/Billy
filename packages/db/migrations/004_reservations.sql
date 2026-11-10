@@ -1,4 +1,4 @@
--- 3번 탐색·대여 관리: 예약 원장·응답 이력·대기열·앱 알림.
+-- 탐색·대여 관리: 예약 원장·응답 이력·대기열·앱 알림.
 -- 명세: docs/specs/0004-reservations-waitlist-notifications.md
 CREATE TABLE reservations (
   id text PRIMARY KEY,

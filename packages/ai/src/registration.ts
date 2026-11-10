@@ -1,4 +1,4 @@
-// 2번 AI 물품 등록: 사진으로 등록글 초안을 만든다. 접수(1번) 역할·프롬프트와 분리된 경로다.
+// 물품 등록: 사진으로 등록글 초안을 만든다. 접수 역할·프롬프트와 분리된 경로다.
 import { AiListingDraftSchema, CATEGORY_VALUES, type AiListingDraft } from '@sb/contracts';
 import { AiAdapterError, createOpenAIClient, readAiConfig, type AiEnvironment } from './runtime.js';
 

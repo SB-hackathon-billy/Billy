@@ -16,6 +16,21 @@ export const CharacterState = {
 } as const;
 export type CharacterState = (typeof CharacterState)[keyof typeof CharacterState];
 
+/** 화면에 보이는 상태 안내(명세 0010). 상태 판정은 그대로이고 표시 문구만 정한다. */
+export const characterStateLabels: Record<CharacterState, string> = {
+  IDLE: '통화를 기다리고 있어요',
+  CONNECTING: '연결하고 있어요',
+  GREETING: '감탄이가 인사하고 있어요',
+  LISTENING: '듣고 있어요. 편하게 말씀하세요',
+  THINKING: '생각하고 있어요. 잠시만요',
+  SPEAKING: '감탄이가 말하고 있어요',
+  WAITING_APPROVAL: '신청 내용을 확인해 주세요',
+  RESERVING: '예약을 신청하고 있어요',
+  DONE: '신청을 마쳤어요',
+  RETRYING: '다시 시도하고 있어요',
+  ERROR: '연결이 끊겼어요',
+};
+
 export type ApprovalPhase = 'collecting' | 'review' | 'reserving' | 'done' | 'retrying';
 
 export interface CharacterInput {

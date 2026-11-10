@@ -66,6 +66,9 @@ type Connection = {
   deadline?: ReturnType<typeof setTimeout>;
 };
 const terminal = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED']);
+// Spec 0013: after an incomplete or failed turn check, this much silence ends the utterance. Keep it
+// above 2 s so the gate still holds while the caller pauses briefly and continues.
+const TURN_SILENCE_MS = 2_500;
 
 /** The only executable voice capability is the same proposal command as /agent-turns. */
 export async function voicePlugin(app: FastifyInstance) {
@@ -171,17 +174,31 @@ export async function voicePlugin(app: FastifyInstance) {
     );
   };
 
-  const checkTurn = async (connection: Connection, revision: number) => {
+  // Silence after an incomplete or failed check: judge once more as an ended utterance (the /finish
+  // rule), so the scope gate still applies and the call does not wait for speech that never comes.
+  const recheckAfterSilence = (connection: Connection, revision: number) => {
+    if (!connection.active || revision !== connection.inputRevision) return;
+    clearTimeout(connection.turnTimer);
+    connection.turnTimer = setTimeout(() => {
+      if (connection.turnStatus === 'WAITING') void checkTurn(connection, revision, true);
+    }, TURN_SILENCE_MS);
+    connection.turnTimer.unref();
+  };
+
+  const checkTurn = async (connection: Connection, revision: number, ended = false) => {
     if (!connection.active || revision !== connection.inputRevision) return;
     try {
-      const decision = await createVoiceTurnChecker()(connection.userText);
+      const decision = await createVoiceTurnChecker()(connection.userText, ended);
       if (!connection.active || revision !== connection.inputRevision) return;
-      diagnostic('voice.turn_checked', connection, {
+      diagnostic(ended ? 'voice.turn_silence_rechecked' : 'voice.turn_checked', connection, {
         revision,
         complete: decision.complete,
         scope: decision.scope,
       });
-      if (!decision.complete) return;
+      if (!decision.complete) {
+        if (!ended) recheckAfterSilence(connection, revision);
+        return;
+      }
       if (decision.scope !== 'ALLOWED') {
         connection.turnStatus = 'BLOCKED';
         return;
@@ -193,8 +210,9 @@ export async function voicePlugin(app: FastifyInstance) {
           diagnostic('voice.delegation_failed', connection);
         });
     } catch {
-      diagnostic('voice.turn_check_failed', connection, { revision });
-      // Keep playback closed and allow the next utterance or explicit finish to retry.
+      diagnostic('voice.turn_check_failed', connection, { revision, ended });
+      // Keep playback closed; the next utterance, explicit finish or one silence re-check retries.
+      if (!ended) recheckAfterSilence(connection, revision);
     }
   };
 

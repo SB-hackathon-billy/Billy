@@ -1,4 +1,4 @@
-// 1번 접수: 사람이 승인한 통화 신청서로 예약 신청 도구를 실행한 이력.
+// 접수: 사람이 승인한 통화 신청서로 예약 신청 도구를 실행한 이력.
 // 명세: docs/specs/0003-voice-call-reservation.md
 import { z } from 'zod';
 import { ConfirmedNeedSchema } from './entities.js';

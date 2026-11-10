@@ -1,4 +1,4 @@
--- 3번 거점 인계·반납: 예약별 인계 코드·단계. 명세: docs/specs/0007-hub-handover-return.md
+-- 거점 인계·반납: 예약별 인계 코드·단계. 명세: docs/specs/0007-hub-handover-return.md
 -- 거점 관리자 데모 계정. 기존 업무 데이터를 지우지 않는다(seed도 같은 사용자를 넣는다).
 INSERT INTO users(id, data)
 VALUES ('u_hub', '{"id":"u_hub","handle":"demo-hub","displayName":"거점 관리자","demoEligible":true}')

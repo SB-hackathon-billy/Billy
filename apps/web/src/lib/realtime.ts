@@ -115,7 +115,7 @@ export class RealtimeSync {
       if (this.stopped || generation !== this.generation) return;
       this.gate.snapshot(snapshot);
       this.query.setQueryData(['sync'], snapshot);
-      // 3번 조회(명세 0004)는 화면이 열릴 때 이미 받으므로 첫 동기화에서는 다시 받지 않고,
+      // 조회(명세 0004)는 화면이 열릴 때 이미 받으므로 첫 동기화에서는 다시 받지 않고,
       // 재연결·복귀 때만 놓친 이벤트를 메우기 위해 새로 고친다.
       const recovering = this.synced;
       this.synced = true;
@@ -166,9 +166,13 @@ export class RealtimeSync {
               void this.resync();
               return;
             }
-            // 3번 예약·대기·알림 이벤트는 /sync(요청·협상 요약)를 바꾸지 않는다(명세 0004).
-            const threeOnly = ['reservation.updated', 'waitlist.updated', 'notification.created'];
-            if (!threeOnly.includes(event.type))
+            // 예약·대기·알림 이벤트는 /sync(요청·협상 요약)를 바꾸지 않는다(명세 0004).
+            const reservationEvents = [
+              'reservation.updated',
+              'waitlist.updated',
+              'notification.created',
+            ];
+            if (!reservationEvents.includes(event.type))
               void this.query.invalidateQueries({ queryKey: ['sync'] });
             if (event.requestId)
               void this.query.invalidateQueries({ queryKey: ['request', event.requestId] });
@@ -178,7 +182,7 @@ export class RealtimeSync {
               void this.query.invalidateQueries({ queryKey: ['task', event.taskId] });
             if (event.type === 'demo_hold.expired')
               void this.query.invalidateQueries({ queryKey: ['payment', event.requestId] });
-            // 명세 0004: 3번 예약·대기·알림 조회를 새로 고친다.
+            // 명세 0004: 예약·대기·알림 조회를 새로 고친다.
             // 한 명령이 여러 이벤트를 보내므로 진행 중인 조회는 취소하지 않고 이어 쓴다.
             const settle = { cancelRefetch: false };
             if (event.type === 'reservation.updated') {

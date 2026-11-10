@@ -1,5 +1,5 @@
-// 3번 거점 반납: 대여 전·반납 사진을 비교해 달라진 부분 후보를 고른다. 명세: docs/specs/0007-hub-handover-return.md
-// AI는 판정하지 않는다. 최종 판정은 거점 관리자가 한다. 접수(1번) 역할·프롬프트와 분리된 경로다.
+// 거점 반납: 대여 전·반납 사진을 비교해 달라진 부분 후보를 고른다. 명세: docs/specs/0007-hub-handover-return.md
+// AI는 판정하지 않는다. 최종 판정은 거점 관리자가 한다. 접수 역할·프롬프트와 분리된 경로다.
 import { z } from 'zod';
 import type { ReturnComparison } from '@sb/contracts';
 import { AiAdapterError, createOpenAIClient, readAiConfig, type AiEnvironment } from './runtime.js';

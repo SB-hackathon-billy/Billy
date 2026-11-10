@@ -1,0 +1,294 @@
+/* 팀·서비스 소개(명세 0010). 스크롤로 화면에 들어온 요소(.is-in)가 움직이며 나타난다. */
+.intro {
+  width: 100%;
+  text-align: center;
+  word-break: keep-all;
+}
+.intro-scene {
+  padding: 4.5rem 0 1rem;
+}
+.intro-eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--color-primary-text);
+}
+.intro-scene h2 {
+  margin: 0 0 2rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.35;
+}
+
+/* 나타나기: 아래에서 올라오며 또렷해진다. */
+.intro [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.4s ease-out,
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.intro [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* 장면 1: 핵심 기능 3가지 */
+.intro-features {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.intro-features li {
+  position: relative;
+  padding: 1.25rem 1.25rem 1.4rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+.intro-features li[data-reveal]:not(.is-in) {
+  transform: translateY(36px) scale(0.94);
+}
+.intro-features h3 {
+  margin: 0.35rem 0 0.4rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.intro-features p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+.intro-step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-strong);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+.intro-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  height: 104px;
+  margin-bottom: 1rem;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.intro-visual-ask {
+  background: var(--color-primary);
+}
+.intro-visual-ask img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+}
+.intro-bubble {
+  position: relative;
+  padding: 0.55rem 0.8rem;
+  border-radius: 16px 16px 16px 4px;
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  opacity: 0;
+  transform: translateX(-12px) scale(0.9);
+  transform-origin: left center;
+  transition:
+    opacity 0.3s ease-out 0.22s,
+    transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) 0.22s;
+}
+.is-in .intro-bubble {
+  opacity: 1;
+  transform: none;
+}
+.intro-visual-browse {
+  background: var(--forest-50);
+}
+.intro-visual-browse img {
+  width: 76px;
+  height: 76px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: #fff;
+  object-fit: contain;
+  opacity: 0;
+  transform: translateX(40px);
+  transition:
+    opacity 0.3s ease-out calc(0.15s + var(--i) * 0.08s),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) calc(0.15s + var(--i) * 0.08s);
+}
+.is-in .intro-visual-browse img {
+  opacity: 1;
+  transform: none;
+}
+.intro-visual-hub {
+  background: var(--blue-100);
+  color: var(--blue-600);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.intro-visual-hub svg {
+  width: 38px;
+  height: 38px;
+  fill: var(--blue-500);
+  transform: translateY(-46px);
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.18s;
+}
+.intro-visual-hub svg circle {
+  fill: #fff;
+}
+.is-in .intro-visual-hub svg {
+  transform: none;
+}
+
+/* 장면 2: 성북구 지도와 팀 */
+.intro-map-frame {
+  padding: 0.75rem;
+  border-radius: var(--radius-lg);
+  background: #dde9fb;
+  box-shadow: var(--shadow-soft);
+}
+.intro .intro-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* 지도 바탕은 바로 보이고, 안의 대학·선·빌리만 차례로 움직인다. */
+  opacity: 1;
+  transform: none;
+}
+.intro-pin .halo {
+  fill: #458cff;
+  opacity: 0.18;
+}
+.intro-pin .dot {
+  fill: #458cff;
+  stroke: #fff;
+  stroke-width: 3;
+}
+.intro-tag rect {
+  fill: #fff;
+  filter: drop-shadow(0 2px 5px rgb(22 37 66 / 0.18));
+}
+.intro-tag text {
+  fill: #162542;
+}
+.intro-tag .school {
+  font-size: 12px;
+  font-weight: 700;
+  fill: #5b6b86;
+}
+.intro-tag .name {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+/* 핀이 튀어 오르고, 이름표가 핀에서 밀려 나온다. 대학마다 0.11초 간격. */
+.intro-pin .halo,
+.intro-pin .dot {
+  opacity: 0;
+  transform: scale(0.2);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 0.2s ease-out calc(var(--i) * 0.11s),
+    transform 0.34s cubic-bezier(0.34, 1.7, 0.64, 1) calc(var(--i) * 0.11s);
+}
+.intro-tag {
+  opacity: 0;
+  transform: translateX(-16px) scale(0.7);
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition:
+    opacity 0.2s ease-out calc(0.1s + var(--i) * 0.11s),
+    transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) calc(0.1s + var(--i) * 0.11s);
+}
+.intro-tag-left {
+  transform: translateX(16px) scale(0.7);
+  transform-origin: right center;
+}
+.intro-tag-up {
+  transform: translateY(16px) scale(0.7);
+  transform-origin: center bottom;
+}
+.intro-link {
+  stroke: #458cff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.3s ease-out calc(0.18s + var(--i) * 0.11s);
+}
+.intro-billy {
+  opacity: 0;
+  transform: scale(0.2);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 0.2s ease-out calc(0.4s + var(--i) * 0.11s),
+    transform 0.4s cubic-bezier(0.34, 1.7, 0.64, 1) calc(0.4s + var(--i) * 0.11s);
+}
+.intro-billy circle {
+  fill: #fff;
+  stroke: #458cff;
+  stroke-width: 3;
+}
+.intro-map.is-in .intro-pin .halo,
+.intro-map.is-in .intro-pin .dot,
+.intro-map.is-in .intro-tag,
+.intro-map.is-in .intro-billy {
+  opacity: 1;
+  transform: none;
+}
+.intro-map.is-in .intro-link {
+  stroke-dashoffset: 0;
+}
+
+/* /about */
+.about-page {
+  max-width: 22rem;
+  margin: 0 auto;
+  text-align: center;
+}
+.about-logo {
+  width: 150px;
+  height: auto;
+  margin-top: 1rem;
+}
+.about-page h1 {
+  margin: 1rem 0 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.55;
+}
+.about-page > .button {
+  margin-top: 2.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro [data-reveal],
+  .intro [data-reveal] * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .intro-link {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+}

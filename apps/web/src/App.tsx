@@ -3,7 +3,9 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useRoutes } from 'react-r
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { centerRoutes } from './features/center/routes.js';
 import { EntryPage, HomePage, ProfilePage } from './features/account/pages.js';
+import { AboutPage } from './features/about/Intro.js';
 import { useSession } from './lib/session.js';
+import { TABS, activeTab } from './lib/tabs.js';
 import { useOnline } from './lib/hooks.js';
 import { ActionButton, Loading } from './components/ui.js';
 import { ResultNotice } from './components/ResultNotice.js';
@@ -42,7 +44,7 @@ const NewListingPage = lazy(() =>
 const ListingEditPage = lazy(() =>
   import('./features/listing/pages.js').then((module) => ({ default: module.ListingEditPage })),
 );
-// 명세 0004: 3번 물품 탐색·예약·대기·알림
+// 명세 0004: 물품 탐색·예약·대기·알림
 const CatalogPage = lazy(() =>
   import('./features/reservation/pages.js').then((module) => ({ default: module.CatalogPage })),
 );
@@ -160,6 +162,7 @@ function AppShell() {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   }, [location.pathname]);
   const entry = location.pathname === '/entry';
+  const tab = activeTab(location.pathname);
   // Approved reservation-tool calls that failed keep retrying in the background, also after a reload.
   useEffect(() => {
     if (!session) return;
@@ -217,18 +220,11 @@ function AppShell() {
       <PwaUpdate />
       {!entry && (
         <nav className="bottom-tabs" aria-label="주 메뉴">
-          {[
-            ['/', '홈', 'home'],
-            ['/catalog', '둘러보기', 'catalog'],
-            ['/rental', '공유대여', 'rental'],
-            ['/inbox', '요청함', 'inbox'],
-            ['/listings', '빌려주기', 'lend'],
-            ['/center', '센터', 'center'],
-          ].map(([to, label, icon]) => (
-            <NavLink key={to} to={to!} end={to === '/'}>
-              <TabIcon name={icon!} />
+          {TABS.map(([to, label, icon]) => (
+            <Link key={to} to={to} aria-current={tab === to ? 'page' : undefined}>
+              <TabIcon name={icon} />
               <span>{label}</span>
-            </NavLink>
+            </Link>
           ))}
         </nav>
       )}
@@ -241,6 +237,8 @@ export function App() {
       element: <AppShell />,
       children: [
         { path: '/entry', element: <EntryPage /> },
+        // 명세 0010: 팀·서비스 소개. 로그인 없이도 본다.
+        { path: '/about', element: <AboutPage /> },
         {
           path: '/',
           element: (

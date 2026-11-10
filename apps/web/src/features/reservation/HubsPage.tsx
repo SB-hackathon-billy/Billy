@@ -1,6 +1,6 @@
 // 캠퍼스 대여소 화면: 거점 위치도·거리(/hubs), 대여소별 물품(/hubs/:placeId).
 // 위치는 브라우저 안에서만 계산하고 서버로 보내지 않는다.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CAMPUS_HUB_PLACE_IDS, CatalogItemSchema, listDataSchema } from '@sb/contracts';
@@ -18,7 +18,9 @@ import {
   type Here,
 } from '../../lib/campus.js';
 import { ActionButton, ErrorNotice, Loading } from '../../components/ui.js';
+import { serverClock } from '../../lib/api.js';
 import { CatalogCard, PhotoCredit } from './pages.js';
+import { todaySlot } from './dday.js';
 import SeongbukMap, { type MapHub } from './HubsMap.js';
 import './reservation.css';
 
@@ -82,9 +84,7 @@ function HubsMap({
           </span>
         )}
       </figcaption>
-      <p className="hubs-source">
-        학교 위치는 지도 표시용 대략값이에요. 구·동 경계 © OpenStreetMap
-      </p>
+      <p className="hubs-source">위치는 대략값 · 경계 © OpenStreetMap</p>
     </figure>
   );
 }
@@ -112,10 +112,7 @@ export function HubsPage() {
         <br />
         받고 돌려줘요.
       </h1>
-      <p className="lead">
-        이웃 물건과 센터 물건을 캠퍼스 거점의 학생 관리자에게 받고 돌려줘요. 대여소를 누르면 그곳에
-        있는 물품이 보여요.
-      </p>
+      <p className="lead">대여소를 누르면 그곳의 물품이 보여요.</p>
       {loading ? (
         <Loading />
       ) : (
@@ -164,7 +161,6 @@ export function HubsPage() {
               </li>
             ))}
           </ul>
-          <p className="field-hint">위치도와 거리는 캠퍼스 정문 부근 기준의 대략값이에요.</p>
         </>
       )}
     </section>
@@ -176,14 +172,13 @@ export function HubDetailPage() {
   const { placeId = '' } = useParams();
   const { hubs, here } = useHubs();
   const hub = hubs.find((h) => h.place.id === placeId);
+  // 오늘 바로 빌릴 수 있는지를 함께 묻는다(명세 0010).
+  const [today] = useState(() => todaySlot(serverClock.now()));
+  const search = new URLSearchParams({ limit: '50', placeId, ...today });
   const items = useQuery({
-    queryKey: ['catalog', 'hub', placeId],
+    queryKey: ['catalog', 'hub', placeId, today?.startAt ?? ''],
     queryFn: ({ signal }) =>
-      allPages(
-        `/catalog?limit=50&placeId=${encodeURIComponent(placeId)}`,
-        listDataSchema(CatalogItemSchema),
-        signal,
-      ),
+      allPages(`/catalog?${search.toString()}`, listDataSchema(CatalogItemSchema), signal),
   });
   if (!hub)
     return hubs.length ? (
@@ -225,7 +220,7 @@ export function HubDetailPage() {
       ) : (
         <ul className="catalog-list" aria-label={`${hub.place.label} 물품 목록`}>
           {items.data.items.map((item) => (
-            <CatalogCard key={item.id} item={item} period={`?place=${hub.place.id}`} />
+            <CatalogCard key={item.id} item={item} period={`?place=${hub.place.id}`} today />
           ))}
         </ul>
       )}

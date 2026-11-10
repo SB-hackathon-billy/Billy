@@ -4,14 +4,11 @@
 
 ## 후속 개발 시작
 
-**1번 접수 에이전트의 기능·동작은 수정 금지입니다. 2번 AI 물품 등록, 3번 물품 탐색·대여 관리 및 나머지 MVP 코드는 교체할 수 있습니다.** 공용 코드에서 1번에 영향을 주는 부분도 보호합니다.
-
 - [공통 AI 지침](AGENTS.md): Codex와 Claude가 함께 사용하는 작업 규칙
-- [모듈 경계와 현재 코드](docs/current/MODULE_BOUNDARIES.md)
 - [명세 작성·개발 절차](docs/current/DEVELOPMENT.md), [AI 작업 흐름](docs/current/AI_WORKFLOW.md), [후속 명세 목록](docs/specs/README.md)
 - [문서 안내](docs/README.md)
 
-기존 PRD·공통 컨트랙트·QA·구현 보고는 `docs/archive/mvp/`로 옮겼습니다. 현재 요구사항이 아니며 기본 탐색 대상에서 제외합니다. 코드의 현재 API 계약은 `packages/contracts/src`와 생성된 `packages/contracts/openapi.json`에서 확인합니다. 이 계약도 1번 호환성을 유지하면서 후속 명세에 따라 변경할 수 있습니다.
+기존 PRD·공통 컨트랙트·QA·구현 보고는 `docs/archive/mvp/`로 옮겼습니다. 현재 요구사항이 아니며 기본 탐색 대상에서 제외합니다. 코드의 현재 API 계약은 `packages/contracts/src`와 생성된 `packages/contracts/openapi.json`에서 확인하며, 후속 명세에 따라 변경할 수 있습니다.
 
 ## 실행
 
@@ -49,7 +46,6 @@ npm run seed -- --scenario default
 - `packages`: 실행 가능한 계약·DB·AI·데모 데이터
 
 ```sh
-npm run check:boundaries
 npm run typecheck
 npm test
 npm run build
@@ -59,4 +55,4 @@ DB/API/worker 테스트는 PostgreSQL이 필요합니다. 실제 사람 음성·
 
 ## 팀 공유
 
-변경을 커밋한 Git 저장소 또는 `git archive --format=zip --output=../seongbuk.zip HEAD`로 공유하세요. `git archive`에는 미커밋 변경이 포함되지 않습니다. `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, AI 작업 설정(`.agents/`, `.claude/agents`, `.claude/skills`, `.codex/config.toml`, `.codex/agents`), 경계 검사와 후속 명세도 함께 버전 관리합니다. `.env`, 개인 키, 의존성, 빌드 산출물과 개인 도구 설정은 포함하지 않습니다.
+변경을 커밋한 Git 저장소 또는 `git archive --format=zip --output=../seongbuk.zip HEAD`로 공유하세요. `git archive`에는 미커밋 변경이 포함되지 않습니다. `AGENTS.md`, `CLAUDE.md`, AI 작업 설정(`.agents/`, `.claude/agents`, `.claude/skills`, `.codex/config.toml`, `.codex/agents`)과 후속 명세도 함께 버전 관리합니다. `.env`, 개인 키, 의존성, 빌드 산출물과 개인 도구 설정은 포함하지 않습니다.

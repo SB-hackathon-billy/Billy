@@ -1,6 +1,6 @@
-// 1번 접수 → 예약 신청 도구. 명세: docs/specs/0003-voice-call-reservation.md
+// 접수 → 예약 신청 도구. 명세: docs/specs/0003-voice-call-reservation.md
 // 사람이 통화 화면의 바텀시트에서 최종 승인한 경우에만 실행된다. 도구는 기존 예약 계약
-// (patchDraft → confirmAndSearch → issueQuote → submit)만 호출하고 타 모듈 테이블에 직접 쓰지 않는다.
+// (patchDraft → confirmAndSearch → issueQuote → submit)만 호출하고 다른 기능 테이블에 직접 쓰지 않는다.
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import * as C from '@sb/contracts';
 import { DomainError, fail, id, notify, read, type Commands, type Database } from '@sb/db';

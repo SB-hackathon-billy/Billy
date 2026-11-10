@@ -1,4 +1,4 @@
-// 2번 AI 물품 등록 화면. 명세: docs/specs/0002-item-registration.md
+// 물품 등록 화면. 명세: docs/specs/0002-item-registration.md
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -37,9 +37,7 @@ export function ListingsPage() {
   return (
     <section>
       <h1>내 물품</h1>
-      <p className="lead">
-        사진 한 장이면 AI가 등록글 초안을 써 드려요. 확인하고 고친 뒤 게시하세요.
-      </p>
+      <p className="lead">사진 한 장이면 AI가 등록글 초안을 써 드려요.</p>
       <Link className="button" to="/listings/new">
         사진으로 등록하기
       </Link>

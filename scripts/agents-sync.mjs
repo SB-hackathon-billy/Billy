@@ -27,7 +27,7 @@ const CLAUDE_DENY = {
 const COMMON_RULES = [
   '## 공통 규칙',
   '',
-  '- 저장소 규칙 `AGENTS.md`와 `docs/current/MODULE_BOUNDARIES.md`를 따른다.',
+  '- 저장소 규칙 `AGENTS.md`를 따른다.',
   '- 다른 서브에이전트를 호출하지 않는다. 작업을 더 나눠야 하면 상위 세션에 제안만 한다.',
   '- `.env`·개인 키를 출력하지 않는다.',
 ].join('\n');

@@ -1,5 +1,5 @@
-// 3번 물품 탐색·예약·대기·앱 알림 API. 명세: docs/specs/0004-reservations-waitlist-notifications.md
-// 쓰기는 기존 mutation 래퍼(세션·CSRF·Idempotency-Key·멱등 재생)를 쓰고, 도메인 규칙은 @sb/db의 3번 모듈에 있다.
+// 물품 탐색·예약·대기·앱 알림 API. 명세: docs/specs/0004-reservations-waitlist-notifications.md
+// 쓰기는 기존 mutation 래퍼(세션·CSRF·Idempotency-Key·멱등 재생)를 쓰고, 도메인 규칙은 @sb/db의 예약 모듈에 있다.
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import * as C from '@sb/contracts';
 import {

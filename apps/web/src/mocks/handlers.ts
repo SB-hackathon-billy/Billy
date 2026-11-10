@@ -892,7 +892,7 @@ async function dispatch(request: Request): Promise<Response> {
         : success(C.RequestViewSchema, shape(view));
     } else throw new MockError('NOT_FOUND', '지원하지 않는 명령이에요.');
   } else if (path === '/notifications' && method === 'GET') {
-    // 명세 0004의 3번 화면이 개발용 모의 API에서도 열리도록 읽기만 흉내 낸다.
+    // 명세 0004의 화면이 개발용 모의 API에서도 열리도록 읽기만 흉내 낸다.
     return success(C.NotificationListSchema, { items: [], nextCursor: null, unreadCount: 0 });
   } else if ((path === '/reservations' || path === '/waitlist-entries') && method === 'GET') {
     return path === '/reservations'

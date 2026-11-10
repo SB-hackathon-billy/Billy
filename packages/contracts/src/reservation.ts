@@ -1,4 +1,4 @@
-// 3번 물품 탐색·예약·대기·앱 알림 계약. 명세: docs/specs/0004-reservations-waitlist-notifications.md
+// 물품 탐색·예약·대기·앱 알림 계약. 명세: docs/specs/0004-reservations-waitlist-notifications.md
 import { z } from 'zod';
 import {
   AvailabilitySchema,
@@ -27,7 +27,7 @@ import {
 import { computeFeeOptions } from './utils.js';
 import type { ItemSource } from './enums.js';
 
-/** 가용성 사유. 앞의 8개는 기존 `availability()` 사유이고 뒤의 2개가 3번 예약·대기 사유다. */
+/** 가용성 사유. 앞의 8개는 기존 `availability()` 사유이고 뒤의 2개가 예약·대기 사유다. */
 export const AVAILABILITY_REASON_VALUES = [
   'ITEM_DISABLED',
   'OWN_ITEM',

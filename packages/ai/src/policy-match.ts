@@ -1,5 +1,5 @@
 // 통화 발화에서 대여 상황을 찾아 관련 센터 정책을 고른다. 명세: docs/specs/0005-call-policy-guidance.md
-// 접수(1번) 역할·프롬프트와 분리된 경로다. 결과는 신청완료 화면 안내에만 쓰인다.
+// 접수 역할·프롬프트와 분리된 경로다. 결과는 신청완료 화면 안내에만 쓰인다.
 import {
   CENTER_POLICIES,
   CENTER_POLICY_IDS,

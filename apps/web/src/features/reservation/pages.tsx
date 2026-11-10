@@ -1,4 +1,4 @@
-// 3번 물품 탐색·예약·알림 화면. 명세: docs/specs/0004-reservations-waitlist-notifications.md
+// 물품 탐색·예약·알림 화면. 명세: docs/specs/0004-reservations-waitlist-notifications.md
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -35,6 +35,7 @@ import {
   useWaitlist,
   type CatalogFilters,
 } from './data.js';
+import { todaySlot } from './dday.js';
 import { CancelReservation, OwnerResponse, PeriodLine, ReservationStatusBadge } from './parts.js';
 
 function SourceLabel({
@@ -75,7 +76,20 @@ export function PhotoCredit({ urls }: { urls?: readonly string[] | undefined }) 
   );
 }
 
-export function CatalogCard({ item, period }: { item: CatalogItem; period: string }) {
+function TodayBadge() {
+  return <span className="today-badge">오늘 바로 빌릴 수 있어요</span>;
+}
+
+/** today: 가용성이 오늘 바로 빌릴 수 있는지를 물은 결과일 때. 빌릴 수 있을 때만 배지를 보인다. */
+export function CatalogCard({
+  item,
+  period,
+  today = false,
+}: {
+  item: CatalogItem;
+  period: string;
+  today?: boolean;
+}) {
   const a = item.availability;
   return (
     <li>
@@ -88,13 +102,16 @@ export function CatalogCard({ item, period }: { item: CatalogItem; period: strin
           </span>
           <strong>{item.title}</strong>
           <SourceLabel item={item} />
-          {a && (
-            <span className={`availability ${a.status === 'AVAILABLE' ? 'is-available' : ''}`}>
-              {a.status === 'AVAILABLE'
-                ? `빌릴 수 있어요 · 총 ${formatKrw(a.totalFeeKrw)}`
-                : (availabilityReasonLabels[a.reason!] ?? '빌릴 수 없어요')}
-            </span>
-          )}
+          {a &&
+            (today ? (
+              a.status === 'AVAILABLE' && <TodayBadge />
+            ) : (
+              <span className={`availability ${a.status === 'AVAILABLE' ? 'is-available' : ''}`}>
+                {a.status === 'AVAILABLE'
+                  ? `빌릴 수 있어요 · 총 ${formatKrw(a.totalFeeKrw)}`
+                  : (availabilityReasonLabels[a.reason!] ?? '빌릴 수 없어요')}
+              </span>
+            ))}
           <span className="catalog-price">
             하루 <b>{item.dailyRateKrw ? formatKrw(item.dailyRateKrw) : '무료'}</b>
           </span>
@@ -122,8 +139,14 @@ export function CatalogPage() {
     !!filters.startAt &&
     !!filters.endAt &&
     validatePeriod(filters.startAt, filters.endAt, serverClock.now()).valid;
-  // 형식이 맞지 않는 기간은 서버에 보내지 않고 목록만 보여 준다.
-  const page = useCatalog(periodValid ? filters : { ...filters, startAt: null, endAt: null });
+  // 기간을 고르지 않았으면 오늘 바로 빌릴 수 있는지를 함께 묻는다(명세 0010). 화면에 있는 동안 같은 기간을 쓴다.
+  const [today] = useState(() => todaySlot(serverClock.now()));
+  // 형식이 맞지 않는 기간은 서버에 보내지 않는다.
+  const page = useCatalog(
+    periodValid
+      ? filters
+      : { ...filters, startAt: today?.startAt ?? null, endAt: today?.endAt ?? null },
+  );
   const items = [
     ...new Map(
       page.data?.pages.flatMap((p) => p.items).map((item) => [item.id, item]) ?? [],
@@ -144,10 +167,14 @@ export function CatalogPage() {
       else next.delete(key);
     setParams(next, { replace: true });
   };
-  const periodQuery =
-    filters.startAt && filters.endAt
-      ? `?${new URLSearchParams({ startAt: filters.startAt, endAt: filters.endAt }).toString()}`
-      : '';
+  // 물품 상세로 넘기는 조건: 고른 기간, 그리고 대여소를 골랐으면 그 대여소(상세에서 받을 곳으로 고정).
+  const cardParams = new URLSearchParams();
+  if (periodValid) {
+    cardParams.set('startAt', filters.startAt!);
+    cardParams.set('endAt', filters.endAt!);
+  }
+  if (filters.placeId) cardParams.set('place', filters.placeId);
+  const cardQuery = cardParams.size ? `?${cardParams.toString()}` : '';
   return (
     <section>
       <h1 className="catalog-title">동네에서 빌릴 수 있는 물건을 찾아보세요</h1>
@@ -230,7 +257,7 @@ export function CatalogPage() {
       ) : (
         <ul className="catalog-list" aria-label="물품 목록">
           {items.map((item) => (
-            <CatalogCard key={item.id} item={item} period={periodValid ? periodQuery : ''} />
+            <CatalogCard key={item.id} item={item} period={cardQuery} today={!periodValid} />
           ))}
         </ul>
       )}
@@ -277,6 +304,8 @@ export function CatalogItemPage() {
     valid ? period.startAt : null,
     valid ? period.endAt : null,
   );
+  const [today] = useState(() => todaySlot(serverClock.now()));
+  const todayAvailability = useAvailability(itemId, today?.startAt ?? null, today?.endAt ?? null);
   const action = useAction();
   useEffect(() => setAgreed(false), [period.startAt, period.endAt, placeId]);
   const item = detail.data;
@@ -290,6 +319,10 @@ export function CatalogItemPage() {
     (entry) => entry.itemId === item.id && entry.status === 'NOTIFIED',
   );
   const placeLabel = (id: string) => places.data?.items.find((p) => p.id === id)?.label ?? id;
+  // 대여소에서 들어왔으면 그 대여소만 보여 주고 받을 곳을 고정한다(명세 0010).
+  const fromPlace = params.get('place');
+  const fixedPlace =
+    fromPlace && !item.mine && item.allowedPlaceIds.includes(fromPlace) ? fromPlace : null;
   const reserve = () =>
     action.run(async (scope) => {
       const created = await api.execute(
@@ -338,12 +371,21 @@ export function CatalogItemPage() {
       <p className="muted">
         {categories[item.category]} · 하루 {formatKrw(item.dailyRateKrw)}
       </p>
+      {!item.mine && todayAvailability.data?.status === 'AVAILABLE' && (
+        <p className="today-line">
+          <TodayBadge />
+        </p>
+      )}
       {item.description && <p className="catalog-description">{item.description}</p>}
-      <ItemPlacesList
-        placeIds={item.allowedPlaceIds}
-        selected={placeId}
-        {...(item.mine ? {} : { onSelect: setPlaceId })}
-      />
+      {fixedPlace ? (
+        <ItemPlacesList placeIds={[fixedPlace]} selected={fixedPlace} fixed />
+      ) : (
+        <ItemPlacesList
+          placeIds={item.allowedPlaceIds}
+          selected={placeId}
+          {...(item.mine ? {} : { onSelect: setPlaceId })}
+        />
+      )}
       {priority?.priorityUntil && (
         <p className="priority-note" role="status">
           기다리던 기간이 비었어요. {formatSeoulDateTime(priority.priorityUntil)}까지 먼저 신청할 수
@@ -376,7 +418,7 @@ export function CatalogItemPage() {
       </section>
       {item.mine ? (
         <div className="page-section">
-          <p>내가 등록한 물품이에요. 들어온 신청은 요청함의 빌려주기 탭에서 확인해요.</p>
+          <p>내가 등록한 물품이에요.</p>
           {item.source === 'RESIDENT' && item.id.startsWith('lst_') && (
             <Link className="button secondary" to={`/listings/${item.id}`}>
               등록글 관리
@@ -394,19 +436,26 @@ export function CatalogItemPage() {
             endAt={period.endAt}
             onChange={(startAt, endAt) => setPeriod({ startAt, endAt })}
           />
-          <label>
-            주고받을 곳
-            <select value={placeId} onChange={(event) => setPlaceId(event.target.value)}>
-              {item.allowedPlaceIds.map((id) => (
-                <option key={id} value={id}>
-                  {placeLabel(id)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {fixedPlace ? (
+            <p className="fixed-place">
+              <span>주고받을 곳</span>
+              <b>{placeLabel(fixedPlace)}</b>
+            </p>
+          ) : (
+            <label>
+              주고받을 곳
+              <select value={placeId} onChange={(event) => setPlaceId(event.target.value)}>
+                {item.allowedPlaceIds.map((id) => (
+                  <option key={id} value={id}>
+                    {placeLabel(id)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {!valid && (
             <p className="field-hint" role="alert">
-              30분 단위, 1시간 이상 7일 이하, 지금 이후의 기간을 골라 주세요.
+              지금 이후로 1시간~7일, 30분 단위로 골라 주세요.
             </p>
           )}
           {valid && availability.isPending && <Loading>빌릴 수 있는지 확인하고 있어요.</Loading>}
@@ -442,15 +491,13 @@ export function CatalogItemPage() {
               {myWait ? (
                 <p className="field-hint">
                   이미 이 기간을 기다리고 있어요
-                  {myWait.position ? ` (대기 ${myWait.position}번째)` : ''}. 자리가 나면 먼저
-                  알려드려요.
+                  {myWait.position ? ` (대기 ${myWait.position}번째)` : ''}.
                 </p>
               ) : (
                 a.waitlistable && (
                   <>
                     <p className="field-hint">
-                      대기를 신청하면 자리가 났을 때 순서대로 먼저 알려드려요. 지금 기다리는 이웃{' '}
-                      {a.waitingCount}명. 자동으로 예약되지는 않아요.
+                      자리가 나면 순서대로 알려드려요. 기다리는 이웃 {a.waitingCount}명.
                     </p>
                     <ActionButton
                       secondary
@@ -467,9 +514,15 @@ export function CatalogItemPage() {
           <ErrorNotice action={action} />
         </div>
       )}
-      <Link className="text-link" to="/catalog">
-        ← 목록으로
-      </Link>
+      {fixedPlace && CAMPUS_HUB_PLACE_IDS.includes(fixedPlace) ? (
+        <Link className="text-link" to={`/hubs/${fixedPlace}`}>
+          ← {placeLabel(fixedPlace)} 물품
+        </Link>
+      ) : (
+        <Link className="text-link" to={fixedPlace ? `/catalog?place=${fixedPlace}` : '/catalog'}>
+          ← 목록으로
+        </Link>
+      )}
       {!item.image.isIllustration && <PhotoCredit urls={[item.image.url]} />}
     </section>
   );
@@ -621,7 +674,7 @@ export function NotificationsPage() {
       ) : !data.items.length ? (
         <div className="empty-card">
           <Ink small />
-          <p>아직 알림이 없어요. 신청·응답·대기 소식이 오면 여기에 모여요.</p>
+          <p>아직 알림이 없어요.</p>
         </div>
       ) : (
         <ul className="notification-list">

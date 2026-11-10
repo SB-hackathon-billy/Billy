@@ -1,4 +1,4 @@
-// 2번 AI 물품 등록 계약. 명세: docs/specs/0002-item-registration.md
+// 물품 등록 계약. 명세: docs/specs/0002-item-registration.md
 import { z } from 'zod';
 import { CategorySchema } from './enums.js';
 import { IdSchema, KrwSchema, UtcDateTimeSchema, VersionSchema, textSchema } from './primitives.js';

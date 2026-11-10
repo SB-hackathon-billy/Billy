@@ -1,4 +1,4 @@
-// 2번 AI 물품 등록 API. 명세: docs/specs/0002-item-registration.md
+// 물품 등록 API. 명세: docs/specs/0002-item-registration.md
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import * as C from '@sb/contracts';
 import { all, fail, id, put, type Commands } from '@sb/db';
@@ -23,7 +23,7 @@ export function missingForPublish(l: C.Listing): string[] {
 
 /**
  * 기존 검색·대여(items 테이블)가 게시 물품을 찾도록 쓰는 호환 투영.
- * 2번 원장은 listings이고 items 행은 listings에서만 파생된다.
+ * 물품 등록 원장은 listings이고 items 행은 listings에서만 파생된다.
  */
 export function toItem(l: C.Listing): C.Item {
   const unavailableIntervals = [
@@ -46,7 +46,7 @@ export function toItem(l: C.Listing): C.Item {
   });
 }
 
-/** 3번 카탈로그 상세가 쓰는 2번 읽기 함수: 게시 중인 물품의 설명(없으면 null). */
+/** 예약 카탈로그 상세가 쓰는 물품 등록 읽기 함수: 게시 중인 물품의 설명(없으면 null). */
 export async function publishedListingDescription(
   u: Commands,
   itemId: string,

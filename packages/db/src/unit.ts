@@ -353,7 +353,7 @@ export class Unit {
       [item.id, terms.startAt, terms.endAt, this.iso, options.ignoreHoldRequestId ?? null],
     );
     if (found.rowCount) return 'ACTIVE_HOLD';
-    // 3번 예약 원장(명세 0004): 확정 예약 겹침, 다른 사용자의 대기 우선권.
+    // 예약 원장(명세 0004): 확정 예약 겹침, 다른 사용자의 대기 우선권.
     return occupancyReason(this, item.id, requesterId, terms.startAt, terms.endAt);
   }
   deadline(ms: number, r: RentalRequest, terms: Terms) {

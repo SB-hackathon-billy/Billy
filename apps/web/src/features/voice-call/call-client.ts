@@ -8,6 +8,7 @@ import {
   type VoiceCompletion,
 } from '@sb/contracts';
 import { ActionScope, api, noContent, idPath } from '../../lib/api.js';
+import { SpeechGate } from './speech-gate.js';
 
 export interface CallSnapshot {
   inputRevision: number;
@@ -24,10 +25,15 @@ export interface CallEvents {
   error: (message: string) => void;
   snapshot: (snapshot: CallSnapshot) => void;
   processing?: (processing: boolean) => void;
+  /** Local speech heard that no transcript has confirmed yet; approval must wait for it. */
+  hearing?: (hearing: boolean) => void;
 }
 
-const SPEECH_RMS = 0.025;
 const SPEECH_SETTLE_MS = 900;
+/** Local sound with no transcript after this long (cough, noise) stops holding the agent muted. */
+const ORPHAN_SPEECH_MS = 2_500;
+/** The agent counts as audible for echo purposes this long after its last played words. */
+const AGENT_AUDIBLE_MS = 1_500;
 const POLL_MS = 1_200;
 
 export class VoiceCallClient {
@@ -46,11 +52,18 @@ export class VoiceCallClient {
   private approvedRevision = 0;
   private repliedRevision = 0;
   private speechPending = false;
+  /** speechPending came from local sound only; no transcript has confirmed it yet. */
+  private localSpeechOnly = false;
+  private hearing = false;
+  private hearingTimer: ReturnType<typeof setTimeout> | undefined;
   private playbackAllowed = true;
   private lastSpeechAt = 0;
+  private lastPlayedOutputAt = 0;
   private lastMutedOutputAt = 0;
   private userMuted = false;
   private held = false;
+  /** Approval sheet open: the mic stays off until the caller chooses to keep talking. */
+  private listeningPaused = false;
   private userSpoke = false;
   private lastFormTaskId: string | null = null;
   private formTaskBeforeSpeech: string | null = null;
@@ -71,10 +84,15 @@ export class VoiceCallClient {
     this.approvedRevision = 0;
     this.repliedRevision = 0;
     this.speechPending = false;
+    this.localSpeechOnly = false;
+    this.endHearing();
     this.playbackAllowed = true;
+    this.lastSpeechAt = 0;
+    this.lastPlayedOutputAt = 0;
     this.lastMutedOutputAt = 0;
     this.userMuted = false;
     this.held = false;
+    this.listeningPaused = false;
     this.userSpoke = false;
     this.lastFormTaskId = null;
     this.formTaskBeforeSpeech = null;
@@ -98,22 +116,25 @@ export class VoiceCallClient {
       }
       this.stream = stream;
       // Local speech detection closes playback before transcription arrives (same rule as VoiceClient).
+      // Only the speech band feeds an adaptive gate, so steady noise and echo do not count as speech.
       this.speechContext = new AudioContext();
       void this.speechContext.resume().catch(() => {});
       const analyser = this.speechContext.createAnalyser();
       analyser.fftSize = 512;
-      this.speechContext.createMediaStreamSource(stream).connect(analyser);
+      this.speechContext
+        .createMediaStreamSource(stream)
+        .connect(new BiquadFilterNode(this.speechContext, { type: 'highpass', frequency: 250 }))
+        .connect(new BiquadFilterNode(this.speechContext, { type: 'lowpass', frequency: 3_500 }))
+        .connect(analyser);
       const samples = new Float32Array(analyser.fftSize);
+      const gate = new SpeechGate();
       this.speechTimer = setInterval(() => {
-        if (this.userMuted || this.held) return;
+        if (!this.micOpen) return;
         analyser.getFloatTimeDomainData(samples);
         const rms = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
-        if (rms > SPEECH_RMS) {
-          this.beginProcessing();
-          this.lastSpeechAt = Date.now();
-          this.speechPending = true;
-          this.closePlayback();
-        }
+        const agentAudible =
+          this.playbackAllowed && Date.now() - this.lastPlayedOutputAt < AGENT_AUDIBLE_MS;
+        if (gate.frame(rms, agentAudible)) this.heardSpeech();
       }, 50);
       stream.getAudioTracks().forEach((track) => {
         track.enabled = false;
@@ -158,9 +179,7 @@ export class VoiceCallClient {
       this.closeIntent = new ActionScope();
       this.poll(generation);
       await peer.setRemoteDescription({ type: 'answer', sdp: response.sdpAnswer });
-      stream.getAudioTracks().forEach((track) => {
-        track.enabled = true;
-      });
+      this.applyMic();
     } catch (error) {
       if (generation !== this.generation) return;
       await this.stop();
@@ -183,6 +202,8 @@ export class VoiceCallClient {
       this.inputRevision++;
       this.userSpoke = true;
       this.speechPending = true;
+      this.localSpeechOnly = false;
+      this.endHearing();
       this.closePlayback();
       this.on.status('LISTENING');
       this.on.transcript('user', value.delta);
@@ -190,6 +211,7 @@ export class VoiceCallClient {
     }
     if (value.type === 'session.output_transcript.delta' && typeof value.delta === 'string') {
       if (this.playbackAllowed && !this.held) {
+        this.lastPlayedOutputAt = Date.now();
         this.on.status('SPEAKING');
         this.on.transcript('assistant', value.delta);
       } else this.lastMutedOutputAt = Date.now();
@@ -200,6 +222,31 @@ export class VoiceCallClient {
       this.on.error('음성 연결에 오류가 생겼어요. 다시 연결하거나 신청서를 직접 확인해 주세요.');
       void this.disconnected();
     }
+  }
+
+  /**
+   * Sustained local speech: mute the agent and hold its reply until the transcript settles. It does
+   * not mark the form as being written; only a recognised transcript does. Approval waits only while
+   * the sound continues, so bursts of noise cannot lock it for long.
+   */
+  private heardSpeech() {
+    this.lastSpeechAt = Date.now();
+    if (!this.speechPending) this.localSpeechOnly = true;
+    this.speechPending = true;
+    this.closePlayback();
+    if (!this.localSpeechOnly) return;
+    clearTimeout(this.hearingTimer);
+    this.hearingTimer = setTimeout(() => this.endHearing(), SPEECH_SETTLE_MS);
+    if (this.hearing) return;
+    this.hearing = true;
+    this.on.hearing?.(true);
+  }
+
+  private endHearing() {
+    clearTimeout(this.hearingTimer);
+    if (!this.hearing) return;
+    this.hearing = false;
+    this.on.hearing?.(false);
   }
 
   private closePlayback() {
@@ -223,6 +270,11 @@ export class VoiceCallClient {
         if (!value.active) {
           void this.disconnected();
           return;
+        }
+        // Local sound that never became a transcript (cough, noise) must not keep the agent muted.
+        if (this.localSpeechOnly && Date.now() - this.lastSpeechAt > ORPHAN_SPEECH_MS) {
+          this.localSpeechOnly = false;
+          this.speechPending = false;
         }
         // Same readiness rule as VoiceClient: the server's revision has caught up, local speech has
         // settled, and nothing generated while muted is still being flushed.
@@ -286,17 +338,38 @@ export class VoiceCallClient {
 
   mute(muted: boolean) {
     this.userMuted = muted;
-    this.stream?.getAudioTracks().forEach((track) => {
-      track.enabled = !muted && !this.held;
-    });
+    this.applyMic();
   }
 
   /** Approval in progress: stop capturing and silence the agent while the tool runs. */
   hold() {
     this.held = true;
     this.closePlayback();
+    this.applyMic();
+  }
+
+  /**
+   * Approval sheet open: stop capturing so new speech cannot reopen the call screen. The agent's
+   * current reply keeps playing, and transcripts of speech captured before the pause still count.
+   */
+  pauseListening() {
+    this.listeningPaused = true;
+    this.applyMic();
+  }
+
+  resumeListening() {
+    this.listeningPaused = false;
+    this.applyMic();
+  }
+
+  private get micOpen() {
+    return !this.userMuted && !this.held && !this.listeningPaused;
+  }
+
+  private applyMic() {
+    const enabled = this.micOpen;
     this.stream?.getAudioTracks().forEach((track) => {
-      track.enabled = false;
+      track.enabled = enabled;
     });
   }
 
@@ -315,6 +388,7 @@ export class VoiceCallClient {
     this.generation++;
     this.awaitingForm = false;
     this.on.processing?.(false);
+    this.endHearing();
     if (this.pollTimer) clearTimeout(this.pollTimer);
     if (this.speechTimer) clearInterval(this.speechTimer);
     this.pollTimer = null;

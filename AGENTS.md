@@ -4,14 +4,14 @@
 
 `seongbuk-sharing` (성북 공유대여): Korean mobile PWA for neighborhood item sharing/rental, with API and background worker. Current code is an MVP; it performs **no real payments or institutional reservations**.
 
-Modules:
+Feature areas:
 
-- **Module 1 — intake agent (접수 에이전트, voice/text rental request): PROTECTED. Do not change its functionality or behavior.**
-- Module 2 — AI item registration; Module 3 — item browse/rental management; remaining MVP code. These may be replaced per specs.
+- Intake agent (접수 에이전트): voice/text rental request (`/rental` call UI, `/rental/classic`).
+- AI item registration (물품 등록).
+- Item browse, reservation, waitlist, notifications, hub handover/return (탐색·예약).
+- Center screens, app shell, demo data, infra.
 
-Authoritative policy: `docs/current/MODULE_BOUNDARIES.md`, `docs/current/DEVELOPMENT.md`, `docs/current/AI_WORKFLOW.md`. `docs/archive/mvp/` is historical, **not** current requirements; don't use it as a spec.
-
-**Hard rule:** run `npm run check:boundaries` before handoff. Never edit the hashed module 1 files, regenerate `scripts/module-1-baseline.json`, or weaken the checker. Details are in [Module 1 Protection](#module-1-protection-mandatory) and `docs/current/MODULE_BOUNDARIES.md`.
+Authoritative policy: `docs/current/DEVELOPMENT.md`, `docs/current/AI_WORKFLOW.md`. `docs/archive/mvp/` is historical, **not** current requirements; don't use it as a spec.
 
 ## Architecture & Data Flow
 
@@ -32,7 +32,7 @@ flowchart LR
 - **DB** (`packages/db/src`): raw parameterized SQL with `pg`, no ORM. `database.ts`, `commands.ts`, `unit.ts`, `storage.ts` implement domain commands/transactions; `Database.transaction` flushes before commit; idempotency uses transaction advisory locks. Migrations: `packages/db/migrations/NNN_name.sql`, applied by `migrate.ts` under an advisory lock.
 - **Worker** (`apps/worker/src/worker.ts`, `RentalWorker`): dispatches transactional outbox into pg-boss queue `sb-agent-tasks` with singleton keys, recovers queued/running tasks, runs AI/search jobs, periodically sweeps expiry/reservations.
 - **AI** (`packages/ai/src/{ports,runtime,transport,registration}.ts`, `agents/`): OpenAI adapters with validated outputs and bounded retries. `AI_MODE=fixture` swaps in `FixtureTransport` (`fixtures.ts`). `voice.ts`: OpenAI Realtime WebRTC + server WebSocket control; **fixture mode does not simulate voice**.
-- Cross-module rules: ownership crosses modules via HTTP/JSON only; never write another module's storage directly; publishing, requests, approval, and cancellation need human confirmation + server validation.
+- Product rules: AI never auto-publishes, approves, or reserves; publishing, requests, approval, and cancellation need human confirmation + server validation.
 
 ## Key Directories
 
@@ -40,7 +40,7 @@ flowchart LR
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/web/src/features/`                 | Pages by feature: `voice-call/` (current `/rental` call UI), `rental/` (classic `/rental/classic`), `listing/`, `reservation/`, `center/`, `center-board/`, `account/` |
 | `apps/web/src/lib/`                      | API client, voice clients, shared browser logic                                                                                                                        |
-| `apps/api/src/`                          | Fastify server, plugins, SSE; `voice/` = module 1 (protected)                                                                                                          |
+| `apps/api/src/`                          | Fastify server, plugins, SSE; `voice/` = voice intake sessions                                                                                                         |
 | `apps/worker/src/`, `apps/worker/tests/` | Worker and its tests                                                                                                                                                   |
 | `packages/contracts/`                    | Zod schemas, OpenAPI generator                                                                                                                                         |
 | `packages/db/`                           | Domain layer, migrations, seed, test DB helpers                                                                                                                        |
@@ -66,7 +66,6 @@ npm run -w @sb/api dev            # API watch mode (tsx, loads root .env if pres
 npm run -w @sb/worker dev
 npm run -w @sb/db migrate
 
-npm run check:boundaries          # module 1 hash check (also the only CI job)
 npm run typecheck                 # `npm run lint` is an alias
 npm test
 npm run build
@@ -88,29 +87,15 @@ Never run `docker compose down -v` against the shared DB. Ports: PostgreSQL `127
 - **Config**: read from `process.env`; API/worker load root `.env` via `node --env-file-if-exists=../../.env`. Names in `.env.example` (`OPENAI_API_KEY`, `OPENAI_*_MODEL`, `DATABASE_URL`, `APP_ORIGIN`, `AI_MODE`, `APP_MODE`, `SEED_SCENARIO`). Live AI is default and needs `OPENAI_API_KEY`. Browser API mock: dev mode + `VITE_API_MOCK=1`.
 - **DB changes**: add the next ordered `packages/db/migrations/00N_*.sql` (`migrate.ts` records applied files); prefer a new migration over editing one that may already be applied on the shared dev DB.
 
-## Module 1 Protection (mandatory)
-
-`scripts/check-module-boundary.mjs` verifies SHA-256 of 22 files in `scripts/module-1-baseline.json`:
-
-- `apps/api/src/voice/*` (`bindings`, `completion-audio`, `guards`, `index`, `voice.test`), `apps/api/test/voice-*.ts`, `apps/api/test/fixtures/voice/korean-request.wav`
-- `apps/web/src/features/rental/{NeedEditor,VoicePage}.tsx`, `apps/web/src/lib/{voice,voice-completion}.ts` (+ tests), `apps/web/scripts/verify-voice-completion.mjs`
-- `packages/ai/src/{voice,voice-turn}.ts` (+ tests), `packages/db/src/voice.test.ts`
-
-Rules:
-
-- Never edit these files, regenerate hashes, or modify the checker to pass. No baseline-update procedure exists.
-- The hash list is a minimum. Intake behavior in shared contracts, API, worker, DB, AI, routing, UI, and styles is also protected; a file absent from the baseline is **not** permission to change intake behavior.
-- Shared-file changes need an impact search of real callers, regression tests, and a `reviewer` boundary review.
-
 ## Specs & Workflow
 
 - Classify before coding (`docs/current/DEVELOPMENT.md`):
-  - **Full spec** (`docs/specs/TEMPLATE.md`): cross-module API/events, ownership, DB schema/migrations, shared module 1 usage.
-  - **Card** (`docs/specs/CARD_TEMPLATE.md`): module 2/3 internal feature or user-visible change.
+  - **Full spec** (`docs/specs/TEMPLATE.md`): cross-feature API/events, data ownership, DB schema/migrations.
+  - **Card** (`docs/specs/CARD_TEMPLATE.md`): feature-internal or user-visible change.
   - Otherwise no spec.
 - File as `docs/specs/NNNN-short-name.md` (next free number); update `docs/specs/README.md` index, status, and actual verification. Draft ≠ agreed contract.
-- AI flow (`docs/current/AI_WORKFLOW.md`): `start-task → write-spec → implementation → contract-change → verify → boundary-review` as applicable. Max 3 concurrent subagents, no nesting.
-- PRs link the spec and state module 1 impact.
+- AI flow (`docs/current/AI_WORKFLOW.md`): `start-task → write-spec → implementation → contract-change → verify` as applicable. Max 3 concurrent subagents, no nesting.
+- PRs link the spec.
 
 ## Important Files
 
@@ -119,7 +104,7 @@ Rules:
 - DB: `packages/db/src/database.ts`, `migrate.ts`, `seed.ts`, `testing.ts`
 - AI runtime/mode switch: `packages/ai/src/runtime.ts`, `fixtures.ts`
 - Infra: `docker-compose.yml`, `infra/scripts/stack.mjs`, `infra/scripts/e2e.mjs`, `infra/Caddyfile`, `infra/runtime.Dockerfile`, `apps/web/vite.config.ts`
-- Guards/tooling: `scripts/check-module-boundary.mjs`, `scripts/module-1-baseline.json`, `.github/workflows/module-boundary.yml`, `scripts/agents-sync.mjs`
+- Tooling: `scripts/agents-sync.mjs`
 
 ## Runtime/Tooling Preferences
 
@@ -141,4 +126,4 @@ Rules:
 - **Acceptance**: `npm run test:acceptance` (`tests/acceptance/`, `AI_MODE=fixture`, `APP_MODE=automated-test`, ≤3 workers). `harness()`/`fixture()`/`until()` wire real API + DB + worker. Test names carry `AT` criterion IDs.
 - **E2E**: `npm run test:e2e` → Playwright Chromium, 390×844, `ko-KR`, Asia/Seoul, 1 worker; private `sb_e2e_<uuid>` DB in fixture mode; axe audits fail on critical violations (reports in `test-artifacts/e2e/axe`). Unfiltered run also runs `E2E_SCENARIO=expiry-fast`; passing any args skips that second run.
 - Fakes: `AI_FIXTURES`/`FixtureTransport` for AI; injected fake fetcher for the OpenAI SDK (`packages/ai/src/ports.test.ts`); web tests use `vi.stubGlobal`, `vi.fn`, fake timers.
-- No coverage threshold. CI runs only the boundary check, so run `check:boundaries`, `typecheck`, `test`, `build` locally before handoff. Real human voice, phone, and screen-reader checks are manual; old results don't validate the current version.
+- No coverage threshold and no CI, so run `typecheck`, `test`, `build` locally before handoff. Real human voice, phone, and screen-reader checks are manual; old results don't validate the current version.

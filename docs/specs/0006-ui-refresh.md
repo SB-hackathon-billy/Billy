@@ -2,13 +2,13 @@
 
 > 기능·데이터·API 변경 없는 UI 전용 변경. 색 체계(`design/color-palette.html`)는 그대로 쓴다.
 
-| 항목        | 값                       |
-| ----------- | ------------------------ |
-| 상태        | implemented              |
-| 작성·갱신일 | 2026-11-06               |
-| 대상 모듈   | 2 / 3 (공용 스타일 포함) |
-| 기준 코드   | 0f071e1                  |
-| 관련 명세   | 0002, 0003, 0004         |
+| 항목        | 값                                  |
+| ----------- | ----------------------------------- |
+| 상태        | implemented                         |
+| 작성·갱신일 | 2026-11-06                          |
+| 대상 기능   | 물품 등록 · 예약 (공용 스타일 포함) |
+| 기준 코드   | 0f071e1                             |
+| 관련 명세   | 0002, 0003, 0004                    |
 
 ## 1. 변경 내용
 
@@ -23,15 +23,15 @@
 - 내 정보: 카드 두 개 → 아이디 카드 하나 + 「내 요청 내역 보기」 주요 버튼 + 아이디 전환 보조 영역.
 - 데모·실제 결제 없음 안내 문구는 유지하고 작은 보조 글씨로 표시.
 
-제외: 라우팅·데이터·상태·핸들러·aria 이름, `/rental` 통화 화면(`voice-call/*`), 1번 해시 파일.
+제외: 라우팅·데이터·상태·핸들러·aria 이름, `/rental` 통화 화면(`voice-call/*`).
 
 ## 2. 기존 기능과 겹침
 
 `apps/web/src/styles/{tokens,app}.css`, `features/{reservation,center,center-board}/*.css`와 `account`, `reservation`, `listing`, `center`, `center-board` 화면 TSX, `rental/InboxPage.tsx`(머리 표어 1줄). 모두 대체(같은 클래스 재정의), 새 화면 없음.
 
-## 3. 1번 영향
+## 3. 접수 화면 영향
 
-1번 파일(`scripts/module-1-baseline.json`)과 `features/voice-call/*`는 수정하지 않았다. `app.css`의 접수 화면 전용 규칙(`.voice-page`, `.call-*`, `.chat-message`, `.transcript`, `.voice-orbit`, `.voice-controls`)은 그대로 옮겼다. 공용 클래스(`.button`, `.content-card`, 입력, `.eyebrow` 등)의 모양만 바뀌어 `/rental/classic`과 통화 화면의 버튼 외형이 함께 바뀐다. 동작·문구·접근 이름은 같다.
+`features/voice-call/*`는 수정하지 않았다. `app.css`의 접수 화면 전용 규칙(`.voice-page`, `.call-*`, `.chat-message`, `.transcript`, `.voice-orbit`, `.voice-controls`)은 그대로 옮겼다. 공용 클래스(`.button`, `.content-card`, 입력, `.eyebrow` 등)의 모양만 바뀌어 `/rental/classic`과 통화 화면의 버튼 외형이 함께 바뀐다. 동작·문구·접근 이름은 같다.
 
 ## 4. 수용 기준과 검증 결과
 
@@ -39,7 +39,6 @@
 | ---------------- | -------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | 주요 화면 외형   | 그라데이션 배경, 화면당 주요 버튼 하나 | 모의 API(`VITE_API_MOCK=1`) 390×844 캡처                                         | 입장·홈·둘러보기·물품·요청함·알림·등록·내 정보·센터·`/rental`·`/rental/classic` 확인, 2026-11-06 |
 | 기능 유지        | 타입·단위 테스트·빌드 통과             | `npm run typecheck`, `npm test -- --project @sb/web`, `npm run -w @sb/web build` | 통과(55/55), 2026-11-06                                                                          |
-| 1번 기존 동작    | 유지                                   | `npm run check:boundaries`, reviewer 경계 리뷰                                   | 22개 파일 변경 없음, 대비 지적 2건 반영, 2026-11-06                                              |
 | 브라우저 e2e·axe | 통과                                   | `npm run test:e2e`                                                               | 미실행: 공유 스택(api·worker)을 재시작하므로 보류                                                |
 
 ## 5. 미결정

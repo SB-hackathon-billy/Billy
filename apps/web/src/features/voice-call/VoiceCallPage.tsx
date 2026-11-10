@@ -80,6 +80,7 @@ export function VoiceCallPage() {
   );
   const [scriptThinking, setScriptThinking] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [hearing, setHearing] = useState(false);
   const [confirmedItem, setConfirmedItem] = useState<string | null>(null);
   const [rejectedTaskId, setRejectedTaskId] = useState<string | null>(null);
   const [phase, setPhase] = useState<ApprovalPhase>('collecting');
@@ -110,6 +111,7 @@ export function VoiceCallPage() {
     error: setError,
     snapshot: setSnapshot,
     processing: setProcessing,
+    hearing: setHearing,
   });
 
   const stopScript = () => {
@@ -214,7 +216,9 @@ export function VoiceCallPage() {
   const progress = checklistProgress(checklist);
   const active = ['CONNECTING', 'LISTENING', 'SPEAKING'].includes(status);
   const complete =
+    // Speech heard but not yet transcribed may still change the form, like an extraction in flight.
     !thinking &&
+    !hearing &&
     currentProposal &&
     (scripted || hasCurrentVoiceCompletion(snapshot, proposal?.taskId)) &&
     snapshot?.turnStatus !== 'BLOCKED' &&
@@ -224,11 +228,13 @@ export function VoiceCallPage() {
   const utterances = useMemo(() => policyUtterances(lines), [lines]);
   const policyMatch = usePolicyMatch(utterances, scripted);
 
-  // Collection complete → hide the checklist, lift the character and raise the approval sheet.
+  // Collection complete → hide the checklist, lift the character and raise the approval sheet. The
+  // mic pauses with it, so only the sheet's "통화 계속" button returns to the call screen.
   useEffect(() => {
-    if (phase === 'collecting' && complete && active && proposal?.taskId !== dismissedTaskId)
+    if (phase === 'collecting' && complete && active && proposal?.taskId !== dismissedTaskId) {
+      client.current?.pauseListening();
       setPhase('review');
-    if (phase === 'review' && !complete) setPhase('collecting');
+    }
   }, [phase, complete, active, proposal?.taskId, dismissedTaskId]);
 
   // Background retries report back here while the page is open.
@@ -269,6 +275,7 @@ export function VoiceCallPage() {
     setConfirmedItem(null);
     setRejectedTaskId(null);
     setProcessing(false);
+    setHearing(false);
     setScriptThinking(false);
     setPhase('collecting');
     setDismissedTaskId(null);
@@ -347,6 +354,16 @@ export function VoiceCallPage() {
   };
 
   const sheetOpen = phase !== 'collecting';
+  // Speech caught just before the pause can still change the form while the sheet is open.
+  const approvalNotice = complete
+    ? null
+    : thinking
+      ? '방금 하신 말씀을 신청서에 반영하고 있어요.'
+      : hearing
+        ? '말씀이 끝나면 승인할 수 있어요.'
+        : itemKey && !itemConfirmed
+          ? '빌릴 물품이 바뀌었어요. 통화를 계속해 물품을 확인해 주세요.'
+          : '신청 내용을 다시 확인해야 해요. 통화를 계속해 주세요.';
   const latestAssistant = [...lines].reverse().find((line) => line.role === 'assistant');
   const latestUser = [...lines].reverse().find((line) => line.role === 'user');
   const nextItem = checklist.find((item) => !item.optional && !item.done);
@@ -526,10 +543,14 @@ export function VoiceCallPage() {
         outboxFailed={outboxFailed}
         scripted={scripted}
         policies={selectPolicyCards(policyMatch, randomPolicy)}
+        canApprove={complete}
+        notice={approvalNotice}
         onApprove={() => void approve()}
         onEdit={() => {
-          setDismissedTaskId(proposal?.taskId ?? null);
+          // Dismiss only a form the caller could have approved; an incomplete one reopens once ready.
+          setDismissedTaskId(complete ? (proposal?.taskId ?? null) : null);
           setPhase('collecting');
+          client.current?.resumeListening();
         }}
       />
     </section>
@@ -570,6 +591,8 @@ function ApprovalSheet({
   outboxFailed,
   scripted,
   policies,
+  canApprove,
+  notice,
   onApprove,
   onEdit,
 }: {
@@ -580,6 +603,8 @@ function ApprovalSheet({
   outboxFailed: boolean;
   scripted: boolean;
   policies: PolicyCardSelection;
+  canApprove: boolean;
+  notice: string | null;
   onApprove: () => void;
   onEdit: () => void;
 }) {
@@ -622,7 +647,14 @@ function ApprovalSheet({
               <li key={note}>{note}</li>
             ))}
           </ul>
-          <ActionButton onPress={onApprove}>최종 승인하고 예약 신청</ActionButton>
+          {notice && (
+            <p className="vc-sheet-notice" role="status">
+              {notice}
+            </p>
+          )}
+          <ActionButton onPress={onApprove} isDisabled={!canApprove}>
+            최종 승인하고 예약 신청
+          </ActionButton>
           <button type="button" className="vc-sheet-secondary" onClick={onEdit}>
             내용을 고칠게요 · 통화 계속
           </button>

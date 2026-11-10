@@ -1,4 +1,4 @@
-// 3번 탐색·예약·대기·알림 조회 훅과 표시 문구. 명세: docs/specs/0004-reservations-waitlist-notifications.md
+// 탐색·예약·대기·알림 조회 훅과 표시 문구. 명세: docs/specs/0004-reservations-waitlist-notifications.md
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   CatalogItemDetailSchema,

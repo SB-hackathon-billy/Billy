@@ -48,7 +48,7 @@ afterAll(async () => {
   await cleanup();
 });
 
-describe('2번 AI 물품 등록', () => {
+describe('물품 등록', () => {
   it('rejects non-image uploads before inserting any database row', async () => {
     const count = async () =>
       Number((await db.pool.query('SELECT count(*) AS n FROM item_images')).rows[0].n);

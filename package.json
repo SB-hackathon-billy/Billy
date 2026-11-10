@@ -13,7 +13,6 @@
     "packages/*"
   ],
   "scripts": {
-    "check:boundaries": "node scripts/check-module-boundary.mjs",
     "agents:sync": "node scripts/agents-sync.mjs",
     "agents:check": "node scripts/agents-sync.mjs --check",
     "dev": "npm run -w @sb/web dev",

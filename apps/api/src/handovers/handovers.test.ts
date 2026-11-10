@@ -1,4 +1,4 @@
-// 3번 거점 인계·반납 HTTP 테스트. 명세: docs/specs/0007-hub-handover-return.md
+// 거점 인계·반납 HTTP 테스트. 명세: docs/specs/0007-hub-handover-return.md
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
@@ -80,7 +80,7 @@ afterAll(async () => {
   await cleanup();
 });
 
-describe('3번 거점 인계·반납', () => {
+describe('거점 인계·반납', () => {
   it('runs pickup → return with AI candidates → manager inspection, with guards', async () => {
     const created = await ok(
       await api('hana', 'POST', '/reservations', {

@@ -17,6 +17,6 @@
 | 센터 구현·검증 | [README](mvp/apps/web/src/features/center/README.md) · [VERIFICATION](mvp/apps/web/src/features/center/VERIFICATION.md) |
 | 수용 검증 기록 | [REPORT](mvp/tests/acceptance/REPORT.md) |
 
-과거의 “계약이 기준”, 고정 API 수·상태·버전, W1/W2/W3 역할, 실제 예약 제외 등의 문구를 후속 2·3번 개발을 막는 규칙으로 사용하지 않는다. 필요한 결정을 다시 채택할 경우 현재 코드와 요구를 검토하고 후속 명세에 그 범위·근거를 명시한다.
+과거의 “계약이 기준”, 고정 API 수·상태·버전, W1/W2/W3 역할, 실제 예약 제외 등의 문구를 현재 개발을 막는 규칙으로 사용하지 않는다. 필요한 결정을 다시 채택할 경우 현재 코드와 요구를 검토하고 후속 명세에 그 범위·근거를 명시한다.
 
-과거 PRD가 참조한 PDF·작성 프롬프트는 원래 공유본에 없다. 존재하지 않는 원문이나 실행 로그를 새로 만들거나 복구했다고 주장하지 않는다. [3모듈 분담도](../current/three-developer-architecture.png)는 현재 기능 경계의 참고이므로 보관 문서와 분리했다.
+과거 PRD가 참조한 PDF·작성 프롬프트는 원래 공유본에 없다. 존재하지 않는 원문이나 실행 로그를 새로 만들거나 복구했다고 주장하지 않는다.

@@ -1,4 +1,4 @@
-// 3번 탐색·대여 관리 도메인: 예약 원장, 중복 점유 방지, 대기 1순위 우선권, 앱 알림.
+// 탐색·대여 관리 도메인: 예약 원장, 중복 점유 방지, 대기 1순위 우선권, 앱 알림.
 // 명세: docs/specs/0004-reservations-waitlist-notifications.md
 //
 // 잠금 순서(교착 방지): 접수 요청 → 협상 → 물품(items) → 예약 → 대기. 예약·대기 행은 항상
@@ -812,7 +812,7 @@ export async function recordReturn(
   const { r, handover } = await lockHandover(u, actor, code, body.expectedVersion, 'PICKED_UP');
   const after = await managerPhoto(u, actor, body.photoId);
   const before = await managerPhoto(u, actor, handover.pickupPhotoId!);
-  // ponytail: AI 비교가 예약 잠금 안에서 수 초 실행된다(2번 등록과 같은 제약). 반납이 몰리면 비동기 작업으로 분리.
+  // ponytail: AI 비교가 예약 잠금 안에서 수 초 실행된다(물품 등록과 같은 제약). 반납이 몰리면 비동기 작업으로 분리.
   let comparison: ReturnComparison;
   try {
     comparison = await compare(before, after);

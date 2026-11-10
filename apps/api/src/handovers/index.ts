@@ -1,4 +1,4 @@
-// 3번 거점 인계·반납 API. 명세: docs/specs/0007-hub-handover-return.md
+// 거점 인계·반납 API. 명세: docs/specs/0007-hub-handover-return.md
 // 거점 관리자만 쓴다. 쓰기는 기존 mutation 래퍼(세션·CSRF·Idempotency-Key)를 쓰고 규칙은 @sb/db에 있다.
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import * as C from '@sb/contracts';
